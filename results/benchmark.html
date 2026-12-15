@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8' />
+<title>RaceBench-20261215-112513</title>
+
+<style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.14.0, Debian GNU/Linux 13 (trixie)
+AMD EPYC 9V45, 1 CPU, 3 logical and 3 physical cores
+.NET SDK 8.0.408
+  [Host] : .NET 8.0.15 (8.0.1525.16413), X64 RyuJIT AVX-512F+CD+BW+DQ+VL+VBMI
+</code></pre>
+<pre><code>Job=InProcess  Toolchain=InProcessEmitToolchain  IterationCount=5
+WarmupCount=2
+</code></pre>
+
+<table>
+<thead><tr><th>Method</th><th>Primitive</th><th>Mean</th><th>Error</th><th>StdDev</th>
+</tr>
+</thead><tbody><tr><td>Race</td><td>Mutex</td><td>154.2 &mu;s</td><td>20.54 &mu;s</td><td>5.34 &mu;s</td>
+</tr><tr><td>Race</td><td>Semaphore</td><td>379.3 &mu;s</td><td>10.10 &mu;s</td><td>2.62 &mu;s</td>
+</tr><tr><td>Race</td><td>Barrier</td><td>1,586.6 &mu;s</td><td>79.86 &mu;s</td><td>12.36 &mu;s</td>
+</tr><tr><td>Race</td><td>SpinLock</td><td>133.1 &mu;s</td><td>20.07 &mu;s</td><td>5.21 &mu;s</td>
+</tr><tr><td>Race</td><td>SpinWait</td><td>124.0 &mu;s</td><td>20.56 &mu;s</td><td>3.18 &mu;s</td>
+</tr><tr><td>Race</td><td>Monitor</td><td>383.0 &mu;s</td><td>49.93 &mu;s</td><td>12.97 &mu;s</td>
+</tr></tbody></table>
+</body>
+</html>

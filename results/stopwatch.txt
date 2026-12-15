@@ -1,0 +1,7 @@
+Stopwatch: 4 потока, 1000 шагов, медиана 11 гонок (мс)
+Mutex        0.412
+Semaphore    0.496
+Barrier      1.267
+SpinLock     0.135
+SpinWait     0.128
+Monitor      0.566
