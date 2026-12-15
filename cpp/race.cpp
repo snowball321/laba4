@@ -65,9 +65,9 @@ Result race(int n, int steps, int mode) {
   std::barrier phase(n);
   Monitor monitor;
   Spin spin(mode == 4);
+  std::atomic<int> start{0};
   std::vector<std::jthread> workers;
   // Стартуем вместе. При ошибке создания потока отменяем старт всей группы.
-  std::atomic<int> start{0};
   try {
     for (int i = 0; i < n; ++i)
       workers.emplace_back([&, i] {
