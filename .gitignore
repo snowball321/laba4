@@ -1,0 +1,4 @@
+/build/
+/bench/bin/
+/bench/obj/
+BenchmarkDotNet.Artifacts/
