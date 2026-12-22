@@ -30,21 +30,29 @@ public:
     ready.notify_one();
   }
 };
-class Spin {
+class SpinLock {
   std::atomic_flag held = ATOMIC_FLAG_INIT;
-  bool adaptive;
 
 public:
-  explicit Spin(bool wait) : adaptive(wait) {}
   void lock() {
-    unsigned tries = 0;
+    while (held.test_and_set(std::memory_order_acquire)) {}
+  }
+  void unlock() { held.clear(std::memory_order_release); }
+};
+
+// Счётчик ожидания принадлежит одной попытке входа.
+class SpinWait {
+  std::atomic_flag held = ATOMIC_FLAG_INIT;
+
+public:
+  void lock() {
+    unsigned failures = 0;
     while (held.test_and_set(std::memory_order_acquire)) {
-      if (adaptive && ++tries > 16) {
-        if (tries < 64)
-          std::this_thread::yield();
-        else
-          std::this_thread::sleep_for(std::chrono::microseconds(1));
-      }
+      if (failures < 64) ++failures;
+      if (failures == 64)
+        std::this_thread::sleep_for(std::chrono::microseconds(1));
+      else if (failures > 16)
+        std::this_thread::yield();
     }
   }
   void unlock() { held.clear(std::memory_order_release); }
@@ -64,7 +72,8 @@ Result race(int n, int steps, int mode) {
   std::binary_semaphore semaphore(1);
   std::barrier phase(n);
   Monitor monitor;
-  Spin spin(mode == 4);
+  SpinLock spinLock;
+  SpinWait spinWait;
   std::atomic<int> start{0};
   std::vector<std::jthread> workers;
   // Стартуем вместе. При ошибке создания потока отменяем старт всей группы.
@@ -100,9 +109,13 @@ Result race(int n, int steps, int mode) {
             phase.arrive_and_wait();
             step();
             break;
-          case 3:
+          case 3: {
+            std::lock_guard lock(spinLock);
+            step();
+            break;
+          }
           case 4: {
-            std::lock_guard lock(spin);
+            std::lock_guard lock(spinWait);
             step();
             break;
           }

@@ -10,5 +10,6 @@ struct Result {
 };
 Result race(int n, int steps, int mode);
 void recruits();
+void generate(int n, int threads, unsigned seed);
 void philosophers(int n, int rounds);
 } // namespace lab

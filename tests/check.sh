@@ -19,3 +19,24 @@ for exe in ./build/lab-cpp ./build/lab-go; do
   done
   echo "$exe OK"
 done
+
+# Одинаковые параметры должны давать один файл и один список прошедших.
+for lang in cpp go; do
+  exe="./build/lab-$lang"
+  "$exe" generate 1000 4 20 > "build/$lang.txt"
+  test "$(wc -l < "build/$lang.txt")" -eq 1001
+  "$exe" 2 < "build/$lang.txt" > "build/$lang.out"
+  tail -n +3 "build/$lang.out" > "build/$lang.fit"
+  "$exe" generate 0 1 0 | "$exe" 2 | grep -q '^Годны: 0$'
+  if "$exe" generate 1 0 20 2>/dev/null; then exit 1; fi
+  for mode in 4 5; do
+    "$exe" 1 4 32 "$mode" > build/spin.txt
+    if [ "$mode" = 4 ]; then name=SpinLock; else name=SpinWait; fi
+    grep -qx "$name" build/spin.txt
+  done
+done
+cmp build/cpp.txt build/go.txt
+cmp build/cpp.fit build/go.fit
+grep -qx "Годны: 141" build/cpp.fit
+./build/lab-cpp generate 10 4 20 | cmp - examples/generated.txt
+echo "SpinLock, SpinWait, generate OK"

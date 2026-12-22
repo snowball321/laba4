@@ -56,13 +56,43 @@ func (m *monitor) unlock() {
 	m.cond.Signal()
 	m.cond.L.Unlock()
 }
+
+type SpinLock struct{ held atomic.Bool }
+
+func (s *SpinLock) Lock() {
+	for tries := 1; !s.held.CompareAndSwap(false, true); tries++ {
+		if tries%256 == 0 {
+			runtime.Gosched()
+		}
+	}
+}
+func (s *SpinLock) Unlock() { s.held.Store(false) }
+
+type SpinWait struct{ held atomic.Bool }
+
+func (s *SpinWait) Lock() {
+	failures := 0
+	for !s.held.CompareAndSwap(false, true) {
+		if failures < 64 {
+			failures++
+		}
+		if failures == 64 {
+			time.Sleep(time.Microsecond)
+		} else if failures > 16 {
+			runtime.Gosched()
+		}
+	}
+}
+func (s *SpinWait) Unlock() { s.held.Store(false) }
+
 func race(n, steps, mode int) result {
 	r := result{make([][]byte, n), make([]int, n)}
 	var mutex sync.Mutex
 	sem := make(chan struct{}, 1)
 	phase := barrier{cond: sync.NewCond(&sync.Mutex{}), total: n}
 	mon := monitor{cond: sync.NewCond(&sync.Mutex{})}
-	var held atomic.Bool
+	var spinLock SpinLock
+	var spinWait SpinWait
 	var place atomic.Int32
 	var done sync.WaitGroup
 	start := make(chan struct{})
@@ -82,14 +112,10 @@ func race(n, steps, mode int) result {
 					sem <- struct{}{}
 				case 2:
 					phase.wait()
-				case 3, 4:
-					for tries := 0; !held.CompareAndSwap(false, true); tries++ {
-						if mode == 4 && tries >= 64 {
-							time.Sleep(time.Microsecond)
-						} else if (mode == 4 && tries >= 16) || tries%256 == 255 {
-							runtime.Gosched()
-						}
-					}
+				case 3:
+					spinLock.Lock()
+				case 4:
+					spinWait.Lock()
 				case 5:
 					mon.lock()
 				}
@@ -102,8 +128,10 @@ func race(n, steps, mode int) result {
 					mutex.Unlock()
 				case 1:
 					<-sem
-				case 3, 4:
-					held.Store(false)
+				case 3:
+					spinLock.Unlock()
+				case 4:
+					spinWait.Unlock()
 				case 5:
 					mon.unlock()
 				}

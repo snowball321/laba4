@@ -7,6 +7,20 @@
 
 ## 1. Гонка потоков
 
+Режимы 4 и 5 имеют отдельные реализации SpinLock и SpinWait в обоих языках.
+
+```bash
+./build/lab-cpp 1 4 32 4
+./build/lab-cpp 1 4 32 5
+./build/lab-go 1 4 32 4
+./build/lab-go 1 4 32 5
+```
+
+SpinWait активно повторяет захват при первых 16 неудачах, затем уступает процессор.
+С 64-й неудачи делает паузу в 1 мкс. Счётчик локален для вызова.
+[Замеры обновлённых реализаций](results/native.txt) получены через `make bench`.
+
+
 [С++](cpp/race.cpp) · [Go](go/race.go)
 
 ```bash
@@ -52,6 +66,8 @@ make bench
 встроенный таймер time.Now. Отчёт BenchmarkDotNet создаётся в
 `BenchmarkDotNet.Artifacts/results/`.
 
+Ниже приведены исходные замеры до разделения классов (коммит d5dcd81).
+
 [Stopwatch](results/stopwatch.txt) · [HTML BenchmarkDotNet](results/benchmark.html)
 
 | Режим | Stopwatch, медиана, мс | BenchmarkDotNet, среднее, мкс |
@@ -77,6 +93,26 @@ make bench
 ./build/lab-cpp 2 < examples/recruits.txt
 ./build/lab-go 2 < examples/recruits.txt
 ```
+
+### Генерация входных данных
+
+[Генератор C++](cpp/generate.cpp) · [Генератор Go](go/generate.go) · [Пример](examples/generated.txt)
+
+```bash
+./build/lab-cpp generate 1000 4 20 > build/input.txt
+./build/lab-go generate 1000 4 20 > build/input-go.txt
+cmp build/input.txt build/input-go.txt
+./build/lab-cpp 2 < build/input.txt
+./build/lab-go 2 < build/input.txt
+```
+
+Параметры generate — число записей, число работников и seed (0–2147483647).
+Оба генератора используют одну рекуррентную формулу с 32-битным состоянием.
+Из списков выбираются части ФИО, к 01.01.2000 прибавляется от 0 до 2556 дней,
+затем создаются 0–3 заключения с категориями А, Б, В, Г или Д.
+При параметрах 1000 4 20 проходят 141 из 1000 записей. Генерация не входит в замер отбора.
+
+### Формат
 
 Для ручного ввода уберите перенаправление из файла. В первой строке
 задайте количество записей (0–1000000) и число работников (1–128).

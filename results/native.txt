@@ -1,0 +1,16 @@
+./build/lab-cpp 1.1
+Примитив     Медиана (мс)
+Mutex        3.912
+Semaphore    7.433
+Barrier      100.537
+SpinLock     7.952
+SpinWait     3.567
+Monitor      7.857
+./build/lab-go 1.1
+Примитив     Медиана (мс)
+Mutex        0.117
+Semaphore    0.255
+Barrier      2.530
+SpinLock     0.113
+SpinWait     0.112
+Monitor      0.193

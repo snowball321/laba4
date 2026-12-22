@@ -33,6 +33,11 @@ void benchmark(int n, int steps) {
 } // namespace
 int main(int argc, char **argv) try {
   std::string task = argc > 1 ? argv[1] : "";
+  if (task == "generate" && argc == 5) {
+    lab::generate(number(argv[2], 0, 1000000), number(argv[3], 1, 128),
+                  number(argv[4], 0, 2147483647));
+    return 0;
+  }
   if (task == "2" && argc == 2) {
     lab::recruits();
     return 0;
@@ -61,7 +66,7 @@ int main(int argc, char **argv) try {
     }
     return 0;
   }
-  std::cerr << "1 [потоки шаги [режим]] | 1.1 [потоки шаги] | 2 | 3 [философы "
+  std::cerr << "1 [потоки шаги [режим]] | 1.1 [потоки шаги] | generate N T seed | 2 | 3 [философы "
                "раунды]\n";
   return 1;
 } catch (const std::exception &e) {

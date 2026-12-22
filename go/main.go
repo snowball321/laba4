@@ -32,11 +32,15 @@ func benchmark(n, steps int) {
 func main() {
 	log.SetFlags(0)
 	args := os.Args[1:]
-	const usage = "1 [потоки шаги [режим]] | 1.1 [потоки шаги] | 2 | 3 [философы раунды]"
+	const usage = "1 [потоки шаги [режим]] | 1.1 [потоки шаги] | generate N T seed | 2 | 3 [философы раунды]"
 	if len(args) == 0 {
 		log.Fatal(usage)
 	}
 	task := args[0]
+	if task == "generate" && len(args) == 4 {
+		generate(number(args[1], 0, 1000000), number(args[2], 1, 128), uint32(number(args[3], 0, 2147483647)))
+		return
+	}
 	if task == "2" && len(args) == 1 {
 		if err := recruits(); err != nil {
 			log.Fatal(err)
